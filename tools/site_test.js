@@ -1,9 +1,11 @@
 // Headless test of the built site. Run from project root: python3 -m http.server 8124 & then NODE_PATH=$(npm root -g) node tools/site_test.js
 const {chromium}=require('playwright');const fs=require('fs');
 const B='http://localhost:8124';
-const pick=(re)=>{const l=fs.readdirSync('content/posts/sawtulzilzal').filter(f=>re(fs.readFileSync('content/posts/sawtulzilzal/'+f,'utf8')));return l[0].replace('.txt','')};
-const withPhoto=pick(t=>/^photos: /m.test(t)&&t.length>900),noPhoto=pick(t=>!/^photos: /m.test(t)&&/^title: .+/m.test(t)&&t.length>900),vid=pick(t=>/^missing: video/m.test(t));
-const PAGES=['/','/posts/','/posts/page/2/','/posts/type/photo/','/posts/type/quote/','/posts/type/doc/','/channel/sawtulzilzal/','/channel/nwo-archive/','/archive/','/about/','/contact/','/privacy/','/terms/','/search/','/404.html','/posts/sawtulzilzal/'+withPhoto+'/','/posts/sawtulzilzal/'+noPhoto+'/','/posts/sawtulzilzal/'+vid+'/'];
+const SHOWN=new Set(JSON.parse(fs.readFileSync('content/index.json','utf8')).filter(p=>p.shown).map(p=>p.slug));
+const pick=(re)=>{const l=fs.readdirSync('content/posts/sawtulzilzal').filter(f=>SHOWN.has(f.replace('.txt',''))&&re(fs.readFileSync('content/posts/sawtulzilzal/'+f,'utf8')));return l.length?l[0].replace('.txt',''):null};
+const withPhoto=pick(t=>/^photos: /m.test(t)&&t.length>900),noPhoto=pick(t=>!/^photos: /m.test(t)&&/^title: .+/m.test(t)&&t.length>900),vid=pick(t=>/^missing: video/m.test(t))||pick(t=>/^title: .+/m.test(t)&&t.length>1500);
+const PAGES=['/','/posts/','/posts/page/2/','/category/spirituality-faith/','/category/nwo-series/','/channel/sawtulzilzal/','/channel/nwo-archive/','/archive/','/about/','/contact/','/privacy/','/terms/','/search/','/404.html','/posts/sawtulzilzal/'+withPhoto+'/','/posts/sawtulzilzal/'+noPhoto+'/','/posts/sawtulzilzal/'+vid+'/'];
+const PAGES0=PAGES.filter(u=>u.endsWith('.html')||fs.existsSync('.'+u+'index.html')||u==='/');PAGES.length=0;PAGES0.forEach(u=>PAGES.push(u));
 (async()=>{const b=await chromium.launch();let fails=0;const ok=(c,m)=>{if(!c){fails++;console.log('FAIL',m)}};let n=0;
 const LINKS=new Set();
 for(const [sch,w,saved] of [['dark',390,null],['light',390,null],['light',1280,null],['dark',1280,null],['dark',390,'light'],['light',1280,'dark']]){

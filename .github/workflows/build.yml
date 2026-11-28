@@ -7,6 +7,8 @@ on:
       - 'content/posts/**'
       - 'content/media/**'
       - 'content/files/**'
+      - 'content/categories.json'
+      - 'content/site_settings.json'
       - 'tools/build_site.py'
   workflow_dispatch:
 permissions:
@@ -38,3 +40,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api -X POST "repos/${{ github.repository }}/pages/builds"
+      - name: Tell Bing, Yandex, Naver, Seznam about the new pages (IndexNow)
+        continue-on-error: true
+        run: |
+          sleep 90
+          python3 tools/indexnow.py

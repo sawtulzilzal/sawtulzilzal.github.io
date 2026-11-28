@@ -16,3 +16,24 @@ var q=document.getElementById('q');if(q){var out=document.getElementById('res'),
 /* visitor log beacon (anonymous; respects Do Not Track; never on /admin) */
 (function(){var A=window.SZ_API;if(!A||navigator.doNotTrack==='1'||/^\/admin/.test(location.pathname))return;var vid,first=false;try{vid=localStorage.getItem('sz-vid');if(!vid){vid=Math.random().toString(36).slice(2,10)+Date.now().toString(36);localStorage.setItem('sz-vid',vid);first=true}}catch(e){vid='anon'+Math.random().toString(36).slice(2,8)}
 try{fetch(A,{method:'POST',mode:'no-cors',keepalive:true,body:JSON.stringify({op:'visit',vid:vid,first:first,page:location.pathname,title:document.title.slice(0,120),ref:document.referrer,m:{ua:navigator.userAgent,sc:screen.width+'x'+screen.height,lang:navigator.language,tz:(Intl.DateTimeFormat().resolvedOptions().timeZone||'')}})}).catch(function(){})}catch(e){}})();
+
+/* views + public comments (needs SZ_API; anonymous; guest name is made by the server) */
+(function(){var A=window.SZ_API,E=document.getElementById('eng');if(!A||!E)return;var pg=E.getAttribute('data-page'),vid;try{vid=localStorage.getItem('sz-vid')||'';if(!vid){vid=Math.random().toString(36).slice(2,10)+Date.now().toString(36);localStorage.setItem('sz-vid',vid)}}catch(e){vid='anon'+Math.random().toString(36).slice(2,8)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function post(o){return fetch(A,{method:'POST',body:JSON.stringify(o)}).then(function(r){return r.json()})}
+function item(c){return '<div class="ci"><b>'+esc(c.name)+'</b> <span>'+esc(c.time||'just now')+'</span><p lang="bn">'+esc(c.text).replace(/\n/g,'<br>')+'</p></div>'}
+function draw(L){document.getElementById('cn').textContent=L.length?'('+L.length+')':'';document.getElementById('cl').innerHTML=L.length?L.map(item).join(''):'<p class="note">No comments yet. Be the first.</p>'}
+var seen='sz-pv:'+pg,count=true;try{if(sessionStorage.getItem(seen))count=false;else sessionStorage.setItem(seen,'1')}catch(e){}
+if(navigator.doNotTrack==='1')count=false;var list=[];
+post({op:'pv',page:pg,count:count,m:{ua:navigator.userAgent}}).then(function(j){if(j.error)return;E.hidden=false;document.getElementById('vw').textContent='👁 '+j.views+(j.views===1?' view':' views');list=j.comments||[];draw(list)}).catch(function(){});
+document.getElementById('cb').onclick=function(){var t=document.getElementById('ct'),s=document.getElementById('cs'),b=this;s.textContent='';if(t.value.trim().length<2){s.textContent='Please write a comment.';return}b.disabled=true;
+ post({op:'cpost',page:pg,vid:vid,text:t.value,hp:document.getElementById('hp').value}).then(function(j){b.disabled=false;if(j.error){s.textContent=j.error;return}t.value='';s.textContent=j.note||'Done.';if(j.shown){list.unshift({name:j.name,text:j.text,time:'just now'});draw(list)}}).catch(function(){b.disabled=false;s.textContent='Could not reach the server. Try again.'})}})();
+
+/* push notification banner (optional; needs window.SZ_ONESIGNAL = OneSignal App ID). Asked once, never on /admin, remembered for 30 days if declined. */
+(function(){var ID=window.SZ_ONESIGNAL;if(!ID||/^\/admin/.test(location.pathname)||!('Notification' in window)||!('serviceWorker' in navigator)||Notification.permission!=='default')return;
+try{var no=+localStorage.getItem('sz-push-no');if(no&&Date.now()-no<30*864e5)return}catch(e){}
+function sdk(){if(window.__szos)return;window.__szos=1;window.OneSignalDeferred=window.OneSignalDeferred||[];window.OneSignalDeferred.push(function(O){return O.init({appId:ID,serviceWorkerPath:'/OneSignalSDKWorker.js',notifyButton:{enable:false}})});var s=document.createElement('script');s.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';s.defer=true;document.head.appendChild(s)}
+setTimeout(function(){if(Notification.permission!=='default')return;var d=document.createElement('div');d.className='pushbar';d.setAttribute('role','dialog');d.setAttribute('aria-label','Notifications');
+d.innerHTML='<p><b>New articles, straight to your phone.</b> Get a notification when a new article is published. You can switch it off any time.</p><div><button type="button" class="pb-y">Enable</button><button type="button" class="pb-n">Not now</button></div>';document.body.appendChild(d);
+d.querySelector('.pb-y').onclick=function(){d.remove();sdk();window.OneSignalDeferred.push(function(O){O.Notifications.requestPermission()})};
+d.querySelector('.pb-n').onclick=function(){d.remove();try{localStorage.setItem('sz-push-no',String(Date.now()))}catch(e){}}},8000)})();

@@ -9,7 +9,7 @@ const calls=[];
   const ctx=await b.newContext({viewport:{width:w,height:800},colorScheme:sch});const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('dialog',d=>d.accept('https://example.com'));
   await pg.route('**/assets/config.js',r=>r.fulfill({contentType:'application/javascript',body:"window.SZ_API='"+API+"';"}));
   await pg.route(API,async r=>{const o=JSON.parse(r.request().postData());calls.push(o);let res;
-   if(o.pw!=='good'&&o.pw!=='a-long-new-password')res={error:'Wrong admin password.'};else if(o.op==='login'||o.op==='stats')res={ok:true,stats:STATS};else if(o.op==='save')res={ok:true,slug:o.slug||'2026-11-28-w1',url:'/posts/sawtulzilzal/x/',note:'Saved. The website rebuilds automatically; it is live in about 1-2 minutes.'};else if(o.op==='delete')res={ok:true,note:'Deleted.'};else if(o.op==='setpw')res={ok:true};else res={error:'Unknown operation.'};
+   if(o.pw!=='good'&&o.pw!=='a-long-new-password')res={error:'Wrong admin password.'};else if(o.op==='login'||o.op==='stats')res={ok:true,stats:STATS};else if(o.op==='save')res={ok:true,slug:o.slug||'2026-11-28-w1',url:'/posts/sawtulzilzal/x/',note:'Saved. The website rebuilds automatically; it is live in about 1-2 minutes.'};else if(o.op==='delete')res={ok:true,posts:(o.items||[1]).length,media:0,note:'Deleted.'};else if(o.op==='setflag')res={ok:true,note:'Saved.'};else if(o.op==='setpw')res={ok:true};else res={error:'Unknown operation.'};
    await r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(res)})});
   const tag=sch+'@'+w;await pg.goto(B+'/admin/');await pg.waitForTimeout(300);
   ok(await pg.getAttribute('html','data-theme')===sch,tag+' theme');
@@ -47,7 +47,7 @@ const calls=[];
   await pg.click('#sv');await pg.waitForFunction(()=>/Saved/.test(document.getElementById('msg').textContent));
   const nv=calls.filter(c=>c.op==='save').pop();ok(!nv.slug&&nv.title==='পরীক্ষা'&&nv.category==='ইতিহাস'&&nv.photos.length===1&&/^\/9j\//.test(nv.photos[0].b64)&&nv.files.length===1&&nv.files[0].name==='n.pdf','new post payload (photo converted to JPEG): '+JSON.stringify(Object.assign({},nv,{photos:nv.photos.length,files:nv.files.length})).slice(0,200));
   // delete
-  await pg.waitForSelector('#pl .row');await pg.locator('#pl [data-d]').first().click();await pg.waitForFunction(()=>/Deleted/.test(document.getElementById('msg').textContent));ok(calls.some(c=>c.op==='delete'&&c.slug),tag+' delete called');
+  await pg.waitForSelector('#pl .row');await pg.locator('#pl [data-d]').first().click();await pg.waitForFunction(()=>/Deleted/.test(document.getElementById('msg').textContent));ok(calls.some(c=>c.op==='delete'&&c.items&&c.items.length&&c.items[0].slug),tag+' delete called');
   // visitors + settings
   await pg.click('[data-t=vis]');await pg.waitForSelector('#vb tr');ok(await pg.locator('#vb tr').count()===2,tag+' visitor rows');await checks('visitors');await pg.fill('#vq','safari');await pg.waitForTimeout(100);ok(await pg.locator('#vb tr').count()===1,tag+' visitor filter');
   await pg.click('[data-t=set]');await pg.fill('#np','short');await pg.fill('#np2','short');await pg.click('#spw');ok(/at least 10/.test(await pg.textContent('#msg')),tag+' short pw blocked');
