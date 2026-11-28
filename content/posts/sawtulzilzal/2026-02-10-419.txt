@@ -1,0 +1,7 @@
+title: 
+date: 2026-02-10T20:38:27+06:00
+channel: sawtulzilzal
+telegram: https://t.me/sawtulzilzal/419
+photos: 419.jpg, 420.jpg
+---
+

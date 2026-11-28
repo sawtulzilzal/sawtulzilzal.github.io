@@ -1,0 +1,40 @@
+# Rebuilds the website whenever a post, photo or file changes (e.g. saved from the admin panel). 100% free on a public repository.
+name: Build website
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'content/posts/**'
+      - 'content/media/**'
+      - 'content/files/**'
+      - 'tools/build_site.py'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: build-site
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install Pillow
+      - run: python3 tools/build_site.py
+      - name: Commit the rebuilt pages
+        run: |
+          git config user.name "sz-build-bot"
+          git config user.email "sz-build-bot@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "Nothing to commit"; exit 0; fi
+          git commit -m "Rebuild website [skip ci]"
+          for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && break || sleep 5; done
+      - name: Ask GitHub Pages to publish now
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds"

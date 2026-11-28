@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Admin | Sawtul Zilzal</title><meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="dark light"><meta name="theme-color" content="#0f1115">
+<link rel="icon" href="/assets/brand/favicon.ico"><link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
+<script>(function(){var t=null;try{t=localStorage.getItem("sz-theme")}catch(e){}if(t!=="light"&&t!=="dark")t=(window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches)?"light":"dark";document.documentElement.setAttribute("data-theme",t)})()</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Hind+Siliguri:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/admin.css"></head>
+<body class="adm">
+<header><div class="w"><a class="brand" href="/" aria-label="Open the website"><img src="/assets/brand/logo-mark.png" alt="" width="38" height="38"><b>SAWTUL ZILZAL</b><em class="adbadge">Admin</em></a><div class="hr"><button class="tg" id="tg" type="button" aria-label="Switch colour theme">☀ Light</button><button class="tg" id="out" type="button" hidden>Sign out</button></div></div></header>
+<main id="main" class="w">
+<section id="login" class="box narrow"><h1>Admin sign in</h1><p class="mu">Only the site owner can sign in. The password is checked on the server.</p>
+<label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" enterkeyhint="go"><button class="btn g" id="go" type="button">Sign in</button><p id="lerr" class="err" role="alert"></p></section>
+<section id="app" hidden>
+<div class="tabs" role="tablist" id="tabs"><button role="tab" data-t="dash" aria-selected="true">Dashboard</button><button role="tab" data-t="posts">Posts</button><button role="tab" data-t="edit">New post</button><button role="tab" data-t="vis">Visitors</button><button role="tab" data-t="set">Settings</button></div>
+<div id="msg" class="msg" role="status" hidden></div>
+<div id="p-dash" class="pane"></div>
+<div id="p-posts" class="pane" hidden></div>
+<div id="p-edit" class="pane" hidden></div>
+<div id="p-vis" class="pane" hidden></div>
+<div id="p-set" class="pane" hidden></div>
+</section></main>
+<script src="/assets/config.js"></script><script src="/assets/admin.js"></script></body></html>

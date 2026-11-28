@@ -1,0 +1,6 @@
+# Never publish these (they stay on the owner's computer; GitHub Desktop and git respect this file)
+_private/
+backend/
+*.zip
+.DS_Store
+Thumbs.db
