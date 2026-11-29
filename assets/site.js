@@ -26,8 +26,8 @@ function draw(L){document.getElementById('cn').textContent=L.length?'('+L.length
 var seen='sz-pv:'+pg,count=true;try{if(sessionStorage.getItem(seen))count=false;else sessionStorage.setItem(seen,'1')}catch(e){}
 if(navigator.doNotTrack==='1')count=false;var list=[];
 post({op:'pv',page:pg,count:count,m:{ua:navigator.userAgent}}).then(function(j){if(j.error)return;E.hidden=false;document.getElementById('vw').textContent='👁 '+j.views+(j.views===1?' view':' views');list=j.comments||[];draw(list)}).catch(function(){});
-document.getElementById('cb').onclick=function(){var t=document.getElementById('ct'),s=document.getElementById('cs'),b=this;s.textContent='';if(t.value.trim().length<2){s.textContent='Please write a comment.';return}b.disabled=true;
- post({op:'cpost',page:pg,vid:vid,text:t.value,hp:document.getElementById('hp').value}).then(function(j){b.disabled=false;if(j.error){s.textContent=j.error;return}t.value='';s.textContent=j.note||'Done.';if(j.shown){list.unshift({name:j.name,text:j.text,time:'just now'});draw(list)}}).catch(function(){b.disabled=false;s.textContent='Could not reach the server. Try again.'})}})();
+document.getElementById('cb').onclick=function(){var t=document.getElementById('ct'),s=document.getElementById('cs'),b=this;s.textContent='';if(t.value.trim().length<2){s.textContent='Please write a comment.';return}b.disabled=true;b.classList.add('busy');
+ post({op:'cpost',page:pg,vid:vid,text:t.value,hp:document.getElementById('hp').value}).then(function(j){b.disabled=false;b.classList.remove('busy');if(j.error){s.textContent=j.error;return}t.value='';s.textContent=j.note||'Done.';if(j.shown){list.unshift({name:j.name,text:j.text,time:'just now'});draw(list)}}).catch(function(){b.disabled=false;b.classList.remove('busy');s.textContent='Could not reach the server. Try again.'})}})();
 
 /* push notification banner (optional; needs window.SZ_ONESIGNAL = OneSignal App ID). Asked once, never on /admin, remembered for 30 days if declined. */
 (function(){var ID=window.SZ_ONESIGNAL;if(!ID||/^\/admin/.test(location.pathname)||!('Notification' in window)||!('serviceWorker' in navigator)||Notification.permission!=='default')return;
@@ -37,3 +37,17 @@ setTimeout(function(){if(Notification.permission!=='default')return;var d=docume
 d.innerHTML='<p><b>New articles, straight to your phone.</b> Get a notification when a new article is published. You can switch it off any time.</p><div><button type="button" class="pb-y">Enable</button><button type="button" class="pb-n">Not now</button></div>';document.body.appendChild(d);
 d.querySelector('.pb-y').onclick=function(){d.remove();sdk();window.OneSignalDeferred.push(function(O){O.Notifications.requestPermission()})};
 d.querySelector('.pb-n').onclick=function(){d.remove();try{localStorage.setItem('sz-push-no',String(Date.now()))}catch(e){}}},8000)})();
+
+/* loading bar + pressed/busy feedback for page changes (v1u) */
+(function(){var bar=document.getElementById('szbar');if(!bar){bar=document.createElement('div');bar.id='szbar';bar.setAttribute('aria-hidden','true');document.body.appendChild(bar)}
+var tm=null,w=0,mark=null;
+function stop(){clearInterval(tm);tm=null;bar.style.width='0';bar.classList.remove('on');if(mark){mark.classList.remove('busy');mark=null}}
+function start(el){if(tm)return;w=12;bar.style.transition='none';bar.style.width='0';void bar.offsetWidth;bar.style.transition='';bar.classList.add('on');bar.style.width=w+'%';
+ if(el&&el.classList&&(el.classList.contains('btn')||el.classList.contains('pc')||el.classList.contains('tp'))){mark=el;el.classList.add('busy')}
+ tm=setInterval(function(){w+=(90-w)*.12;bar.style.width=w+'%'},250);setTimeout(stop,12000)}
+document.addEventListener('click',function(e){if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;
+ if(a.target&&a.target!=='_self'||a.hasAttribute('download'))return;var h=a.getAttribute('href');if(!h||h.charAt(0)==='#'||/^(mailto:|tel:|javascript:)/i.test(h))return;
+ var u;try{u=new URL(a.href,location.href)}catch(x){return}if(u.origin!==location.origin)return;if(u.pathname===location.pathname&&u.search===location.search)return;
+ if(a.closest('#lb'))return;start(a)},false);
+addEventListener('pageshow',function(e){if(e.persisted)stop()});
+addEventListener('pagehide',function(){if(tm){w=96;bar.style.width='96%'}})})();

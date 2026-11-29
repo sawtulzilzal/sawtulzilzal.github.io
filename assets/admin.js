@@ -3,8 +3,10 @@
 var API=window.SZ_API||'',PW='',USER='',ME=null,CATS=['NWO Series','Satire & Stories','Spirituality & Faith','Questions & Answers','Science & Technology','Politics & Economy','Society & Culture'],$=function(i){return document.getElementById(i)},ST={idx:null,stats:null,ed:null};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function msg(t,bad){var m=$('msg');if(!t){m.hidden=true;return}m.textContent=t;m.className='msg'+(bad?' bad':'');m.hidden=false;if(!bad)setTimeout(function(){if(m.textContent===t)m.hidden=true},9000)}
+var LASTB=null,PEND=0;document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button.btn');LASTB=b||null},true);
+function work(on,b){PEND+=on?1:-1;if(PEND<0)PEND=0;var bar=$('szbar');if(!bar){bar=document.createElement('div');bar.id='szbar';bar.setAttribute('aria-hidden','true');document.body.appendChild(bar)}bar.className=PEND?'ind':'';if(b){if(on)b.classList.add('busy');else b.classList.remove('busy')}}
 function call(o){if(!API)return Promise.reject(new Error('The backend is not connected yet. Paste the Apps Script web-app URL into assets/config.js (see the guide).'));o.pw=PW;if(USER)o.user=USER;
- return fetch(API,{method:'POST',body:JSON.stringify(o)}).then(function(r){return r.json()}).then(function(j){if(j.error)throw new Error(j.error);return j},function(){throw new Error('Could not reach the server. Check your internet and the web-app URL.')})}
+ var bt=LASTB;LASTB=null;work(1,bt);return fetch(API,{method:'POST',body:JSON.stringify(o)}).then(function(r){return r.json()}).then(function(j){if(j.error)throw new Error(j.error);return j},function(){throw new Error('Could not reach the server. Check your internet and the web-app URL.')}).then(function(v){work(0,bt);return v},function(er){work(0,bt);throw er})}
 /* theme */
 (function(){var b=$('tg'),r=document.documentElement;function lab(){b.textContent=r.getAttribute('data-theme')==='light'?'☾ Dark':'☀ Light'}lab();b.addEventListener('click',function(){var v=r.getAttribute('data-theme')==='light'?'dark':'light';r.setAttribute('data-theme',v);try{localStorage.setItem('sz-theme',v)}catch(e){}lab()})})();
 /* login */
@@ -95,7 +97,7 @@ function editor(P){var el=$('p-edit'),n=!P,E=P||{ch:'sawtulzilzal',title:'',text
   btn.disabled=true;msg('Saving… please wait, photos can take a little while.');
   Promise.all([Promise.all(newP.map(shrink)),Promise.all(fl.map(function(f){return b64(f).then(function(b){return{name:f.name,b64:b}})}))]).then(function(a){
    var o={op:'save',ch:$('ech').value,title:$('eti').value,text:text,category:$('eca').value,tags:$('eta').value,telegram:$('etg').value,photos:a[0],files:a[1],oldPhotos:keepP,oldFiles:keepF,extra:E.extra||[]};if(!n){o.slug=E.slug;o.date=E.date}else if($('enf')&&$('enf').checked)o.notify=true;
-   return call(o)}).then(function(j){msg(j.note+' Link: '+location.origin+j.url);ST.idx=null;ST.ed=null;show('posts')},function(e){msg(e.message,1);btn.disabled=false})})}
+   return call(o)}).then(function(j){ST.idx=null;ST.ed=null;show('posts');msg(j.note+' Link: '+location.origin+j.url)},function(e){msg(e.message,1);btn.disabled=false})})}
 /* visitors */
 function vis(){var el=$('p-vis');el.innerHTML='<h1>Visitors</h1><p class="mu">Loading…</p>';call({op:'stats'}).then(function(j){ST.stats=j.stats;var R=j.stats.recent;
  el.innerHTML='<h1>Visitors</h1><p class="mu">The latest '+R.length+' page views, newest first. Time is Bangladesh time.</p><label for="vq">Filter</label><input id="vq" type="search" placeholder="page, browser, country-language, referrer…"><div class="tbl" style="margin-top:12px"><table><thead><tr><th>Time</th><th>Page</th><th>Came from</th><th>Browser / system</th><th>Device</th><th>Screen</th><th>Language</th><th>Time zone</th><th>Visitor</th></tr></thead><tbody id="vb"></tbody></table></div>';
