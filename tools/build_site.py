@@ -48,7 +48,7 @@ def load():
             blks=re.split(r'\n\s*\n',b.strip())
             if H.get('title') and blks and '\n' not in blks[0] and plain(blks[0])==H['title'] and len(blks)>1:b='\n\n'.join(blks[1:])
             isq=bool(b.strip()) and all(all(l.startswith('>') for l in blk.split('\n')) for blk in re.split(r'\n\s*\n',b.strip()))
-            pl=plain(b);t=H.get('title') or '%s · %s'%(kind,fdate(H['date']))
+            pl=plain(b);t=H.get('title') or '%s · %s'%(kind,fdate(H['date']));t=smart_title(t,pl) if H.get('title') else t
             P.append(dict(upd=H.get('updated','')[:10],m0=list(miss),ph0=list(ph),fl0=list(fl),mi=H.get('merge_into','').strip(),solo=H.get('solo','').lower() in('yes','true','1'),links=links,ch=ch,slug=slug,date=H['date'],title=t,hasT=bool(H.get('title')),body=b.strip(),plain=pl,photos=ph,files=fl,miss=miss,tags=[x.strip() for x in H.get('tags','').split(',') if x.strip()],cat=(H.get('category','') or CATMAP.get(slug,'')).strip(),types=[k for k,c in (('text',len(plain(b))>0 and not isq),('photo',bool(ph)),('video',any(m.startswith('video') for m in miss)),('doc',bool(fl) or any(not m.startswith('video') for m in miss)),('quote',isq),('fwd',bool(H.get('forwarded_from')))) if c],tg=H.get('telegram',''),fw=H.get('forwarded_from',''),url='/posts/%s/%s/'%(ch,slug),ex=((lambda r:(r[:170]+('…' if len(r)>170 else '')))(pl[len(t.rstrip('…')):].strip(' —-:') if H.get('title') and pl.startswith(t.rstrip('…')) and len(pl)>len(t.rstrip('…'))+3 else pl))))
             _s=H.get('show','').lower();_n=len(re.sub(r'https?://\S+|\s','',pl));P[-1]['chars']=_n;P[-1]['shown']=True if _s in('yes','true','1') else False if _s in('no','false','0') else _n>=MIN_CHARS
     merge_posts(P)
@@ -115,6 +115,24 @@ def page(path,title,desc,main,ld=None,cur='',og='/assets/brand/og-image.png',rob
 <footer><div class="w"><div>© Sawtul Zilzal. Posts are published as written by their author.</div><div><a href="/search/">Search</a><a href="/feed.xml">RSS</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="https://t.me/sawtulzilzal" target="_blank" rel="noopener">Telegram</a></div></div></footer>
 <div id="lb" role="dialog" aria-label="Photo viewer"><button type="button" aria-label="Close">×</button><img alt=""></div>
 <script src="/assets/config.js"></script><script src="/assets/site.js"></script></body></html>'''
+def smart_title(t,pl):
+    """Truncated import titles (ending with ...) or tiny titles become the first full sentence of the post."""
+    if len(t)>=14 and not t.endswith('…'):return t
+    src=re.sub(r'\s+',' ',pl or '').strip()
+    if len(src)<14:return t
+    out='';rest=src
+    for _ in range(3):
+        m=re.search(r'[।?!.](?=\s|$)',rest[:160])
+        if m and m.start()>=10:
+            seg=rest[:m.end()].strip();rest=rest[m.end():].strip()
+        else:
+            cut=rest[:80];sp=cut.rfind(' ');seg=(cut[:sp] if sp>30 else cut).rstrip(' ,;:-')+'…';rest=''
+        out=(out+' '+seg).strip()
+        if len(out)>=18 or not rest:break
+    out=out.rstrip('।.').strip()
+    if len(out)>110:
+        cut=out[:90];sp=cut.rfind(' ');out=(cut[:sp] if sp>40 else cut).rstrip(' ,;:-।')+'…'
+    return out if len(out)>=8 else t
 def card(p):
     th='<div class="th"><img src="/content/media/%s/t/%s" alt="" loading="lazy" width="640" height="400"></div>'%(p['ch'],p['photos'][0]) if p['photos'] else ''
     bd=[p['cat']] if p.get('cat') else []
@@ -186,7 +204,15 @@ def build():
         tg=''.join('<a href="/search/?q=%s">%s</a>'%(E(t.lstrip('#')),E(t)) for t in p['tags'])
         pn='<div class="pn">%s%s</div>'%('<a href="%s"><small>← Newer</small>%s</a>'%(pv['url'],E(pv['title'][:70])) if pv else '<span></span>','<a class="r" href="%s"><small>Older →</small>%s</a>'%(nx['url'],E(nx['title'][:70])) if nx else '')
         main='<div class="w"><div class="crumb"><a href="/">Home</a> › <a href="/posts/">Articles</a> › %s</div><article class="post"><div class="meta" style="color:var(--mu)"><time datetime="%s">%s</time> · %s · %d min read</div><h1 lang="bn">%s</h1>%s<div class="body" lang="bn">%s</div>%s%s<div class="tags">%s</div>%s%s</article>%s</div>'%(E(p['title'][:60]),p['date'][:10],fdate(p['date']),('<a href="/category/%s/">%s</a>'%(slugify(p['cat']),E(p['cat'])) if p['cat'] else '<a href="/posts/">Articles</a>'),max(1,round(len(p['plain'].split())/180)),E(p['title']),gal,render(p['body']),fw,notes,tg,('<p><a class="btn" href="%s" target="_blank" rel="noopener">Original post on Telegram</a></p>'%E(p['tg'])) if p['tg'] else '',pn,ENG%('/posts/%s/%s/'%(p['ch'],p['slug'])))
-        if REL.get(p['slug']):main=main.replace('</article>','</article><section class="rel"><h2>Related articles</h2>'+''.join('<a href="%s" lang="bn">%s</a>'%(q['url'],E(q['title'][:90])) for q in REL[p['slug']])+'</section>',1)
+        rl=list(REL.get(p['slug'],[]))
+        if len(rl)<3 and p.get('cat'):
+            for q in P:
+                if len(rl)>=3:break
+                if q['slug']!=p['slug'] and q['slug'] not in {z['slug'] for z in rl} and q.get('cat')==p['cat']:rl.append(q)
+        rl=rl[:3];used={p['slug']}|{z['slug'] for z in rl};ltt=[q for q in P if q['slug'] not in used][:3];more=''
+        if rl:more+='<section class="s"><div class="sh"><h2>Keep reading</h2>%s</div><div class="grid">%s</div></section>'%(('<a href="/category/%s/">More in %s →</a>'%(slugify(p['cat']),E(p['cat']))) if p.get('cat') else '',''.join(card(q) for q in rl))
+        if ltt:more+='<section class="s"><div class="sh"><h2>Latest articles</h2><a href="/posts/">All articles →</a></div><div class="grid">%s</div></section>'%''.join(card(q) for q in ltt)
+        if more:main=main.replace('</article>','</article>'+more,1)
         og='/content/media/%s/%s'%(p['ch'],p['photos'][0]) if p['photos'] else '/assets/brand/og-image.png'
         _u=BASE+p['url'];_kw=[t.lstrip('#') for t in p['tags']]+[x for x in re.findall(r'[\u0980-\u09FFA-Za-z]{4,}',p['title'])][:6]
         _imgs=[BASE+'/content/media/%s/%s'%(p['ch'],x) for x in p['photos'][:4]] or [BASE+og]
