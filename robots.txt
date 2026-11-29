@@ -1,5 +1,3 @@
 User-agent: *
 Allow: /
-Disallow: /search/
-Disallow: /admin/
-Sitemap: https://sawtulzilzal.github.io/sitemap.xml
+Sitemap: https://nextstepailearning.github.io/sitemap.xml
