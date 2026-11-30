@@ -1,3 +1,0 @@
-User-agent: *
-Allow: /
-Sitemap: https://nextstepailearning.github.io/sitemap.xml
